@@ -4,8 +4,6 @@ from sqlalchemy.orm import Session
 from app.db.models import Question, QuestionPaper
 
 
-
-
 def create_question(
     db: Session,
     *,
@@ -79,8 +77,7 @@ def list_questions(
     statement = (
         select(Question)
         .where(
-            Question.question_paper_id
-            == question_paper_id
+            Question.question_paper_id == question_paper_id
         )
         .order_by(
             Question.question_number.asc()
@@ -89,6 +86,7 @@ def list_questions(
 
     return list(db.scalars(statement).all())
 
+
 def list_questions_by_subject(
     db: Session,
     subject_id: str,
@@ -96,6 +94,7 @@ def list_questions_by_subject(
     exam_session: str | None = None,
     search: str | None = None,
 ) -> list[Question]:
+
     statement = (
         select(Question)
         .join(
@@ -149,11 +148,13 @@ def delete_questions(
         db.delete(question)
 
     db.commit()
-    
+
+
 def get_question_paper_overview(
     db: Session,
     question_paper_id: str,
 ) -> dict:
+
     questions = list_questions(
         db,
         question_paper_id,

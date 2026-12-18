@@ -1,19 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  MessageSquare,
+  ArrowUp,
   MoreHorizontal,
   Plus,
 } from "lucide-react";
 import { useParams } from "react-router-dom";
 
-import { subjects } from "../data/subjects";
+import { useSubject } from "../context/useSubject";
 
 import {
   createChat,
   deleteChat,
   getChatMessages,
   getChats,
-  sendChatMessage,
+  streamChatMessage,
   type ChatMessageResponse,
 } from "../api/chat";
 
@@ -76,6 +76,9 @@ export default function Chat() {
   const generatingChatIdRef =
     useRef<string | null>(null);
 
+  const [generatingChatId, setGeneratingChatId] =
+    useState<string | null>(null);
+
   /*
    * Tracks the latest message-loading request.
    *
@@ -90,25 +93,10 @@ export default function Chat() {
   // Subject
   // =========================================================
 
-  const subject = subjects.find(
-    (item) => item.id === Number(subjectId),
-  );
+  const { findSubject } = useSubject();
+  const subject = findSubject(subjectId);
 
-  /*
-   * Frontend uses numeric subject IDs.
-   *
-   * Backend currently uses slugs.
-   */
-  const backendSubjectId =
-    subject?.shortName === "BD"
-      ? "big-data"
-      : subject?.shortName === "DB"
-        ? "dbms"
-        : subject?.shortName === "CN"
-          ? "computer-networks"
-          : subject?.shortName === "OS"
-            ? "operating-systems"
-            : null;
+  const backendSubjectId = subject?.id ?? null;
 
   // =========================================================
   // Backend message → frontend message
@@ -236,9 +224,16 @@ export default function Chat() {
 
   useEffect(() => {
     if (!activeChatId) {
-      setMessages([]);
-      setIsLoadingMessages(false);
-      return;
+      let cancelled = false;
+      Promise.resolve().then(() => {
+        if (!cancelled) {
+          setMessages([]);
+          setIsLoadingMessages(false);
+        }
+      });
+      return () => {
+        cancelled = true;
+      };
     }
 
     const requestId =
@@ -506,6 +501,7 @@ export default function Chat() {
      */
     generatingChatIdRef.current =
       chatId;
+    setGeneratingChatId(chatId);
 
     // =======================================================
     // Temporary user message
@@ -569,9 +565,42 @@ export default function Chat() {
       // =====================================================
 
       const result =
-        await sendChatMessage(
+        await streamChatMessage(
           chatId,
           question,
+          {
+            onMeta: (meta) => {
+              if (generatingChatIdRef.current !== chatId) return;
+              setMessages((current) =>
+                current.map((msg) =>
+                  msg.id === thinkingMessage.id
+                    ? {
+                        ...msg,
+                        sources: meta.sources,
+                        relevance: meta.best_score,
+                        abstained: meta.abstained,
+                      }
+                    : msg,
+                ),
+              );
+            },
+            onToken: (token) => {
+              if (generatingChatIdRef.current !== chatId) return;
+              setMessages((current) =>
+                current.map((msg) =>
+                  msg.id === thinkingMessage.id
+                    ? {
+                        ...msg,
+                        content:
+                          msg.content === "Thinking…"
+                            ? token
+                            : msg.content + token,
+                      }
+                    : msg,
+                ),
+              );
+            },
+          },
         );
 
       /*
@@ -692,6 +721,7 @@ export default function Chat() {
       ) {
         generatingChatIdRef.current =
           null;
+        setGeneratingChatId(null);
 
         setIsGenerating(false);
       }
@@ -707,7 +737,7 @@ export default function Chat() {
       <div className="flex min-h-full items-center justify-center p-6">
         <div className="text-center">
 
-          <h1 className="text-xl font-semibold">
+          <h1 className="font-display text-xl font-bold text-sz-text-primary">
             Subject not found
           </h1>
 
@@ -726,7 +756,7 @@ export default function Chat() {
   // =========================================================
 
   return (
-    <div className="flex h-[calc(100vh-4rem)] min-h-0 flex-col lg:h-screen">
+    <div className="flex h-full min-h-0 flex-col">
 
       {/* =====================================================
           Header
@@ -736,17 +766,9 @@ export default function Chat() {
 
         <div className="min-w-0">
 
-          <div className="flex items-center gap-2">
-
-            <h1 className="truncate text-lg font-semibold">
-              {subject.name}
-            </h1>
-
-            <span className="rounded-md bg-sz-primary/10 px-2 py-1 text-[11px] font-medium text-sz-primary">
-              Study
-            </span>
-
-          </div>
+          <h1 className="font-display truncate text-lg font-bold tracking-[-0.01em] text-sz-text-primary">
+            {subject.name}
+          </h1>
 
           <p className="mt-0.5 hidden text-xs text-sz-text-muted sm:block">
             Ask anything about your study materials
@@ -764,9 +786,9 @@ export default function Chat() {
             disabled={
               isLoadingChats
             }
-            className="hidden items-center gap-2 rounded-lg bg-sz-primary px-3 py-2 text-xs font-medium text-white transition hover:bg-sz-primary-hover disabled:cursor-not-allowed disabled:opacity-50 sm:flex"
+            className="sz-btn-press hidden items-center gap-1.5 rounded-lg bg-sz-primary px-3 py-2 text-xs font-semibold text-[#1E1E1C] hover:bg-sz-primary-hover disabled:cursor-not-allowed disabled:opacity-45 sm:flex"
           >
-            <Plus size={15} />
+            <Plus size={15} strokeWidth={1.75} />
             New Chat
           </button>
 
@@ -782,9 +804,9 @@ export default function Chat() {
               !activeChatId ||
               isGenerating
             }
-            className="rounded-lg p-2 text-sz-text-muted transition hover:bg-sz-surface-secondary hover:text-sz-text-primary disabled:opacity-40"
+            className="sz-btn-press rounded-lg p-2 text-sz-text-muted hover:bg-sz-surface-secondary hover:text-sz-text-primary disabled:opacity-40"
           >
-            <MoreHorizontal size={19} />
+            <MoreHorizontal size={18} strokeWidth={1.5} />
           </button>
 
         </div>
@@ -801,11 +823,11 @@ export default function Chat() {
             Sidebar
             =================================================== */}
 
-        <aside className="hidden w-64 shrink-0 border-r border-sz-border bg-sz-surface-secondary/40 lg:block">
+        <aside className="hidden w-64 shrink-0 flex-col border-r border-sz-border bg-sz-sidebar/50 lg:flex">
 
           <div className="flex items-center justify-between border-b border-sz-border px-4 py-3">
 
-            <span className="text-xs font-semibold text-sz-text-muted">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-sz-text-muted">
               Chats
             </span>
 
@@ -818,14 +840,14 @@ export default function Chat() {
               disabled={
                 isLoadingChats
               }
-              className="rounded-md p-1.5 text-sz-text-muted transition hover:bg-sz-surface-secondary hover:text-sz-text-primary disabled:opacity-40"
+              className="sz-btn-press rounded-md p-1.5 text-sz-text-muted hover:bg-sz-surface-secondary hover:text-sz-text-primary disabled:opacity-40"
             >
-              <Plus size={15} />
+              <Plus size={15} strokeWidth={1.5} />
             </button>
 
           </div>
 
-          <div className="space-y-1 overflow-y-auto p-2">
+          <div className="flex-1 space-y-1 overflow-y-auto p-2">
 
             {isLoadingChats ? (
 
@@ -851,18 +873,18 @@ export default function Chat() {
                           chat.id,
                         )
                       }
-                      className={`w-full rounded-lg px-3 py-2.5 text-left transition ${
+                      className={`w-full rounded-lg px-3 py-2.5 text-left transition-colors duration-150 ${
                         isActive
-                          ? "bg-sz-primary/10"
-                          : "hover:bg-sz-surface-secondary"
+                          ? "bg-sz-surface text-sz-text-primary"
+                          : "hover:bg-sz-surface/60"
                       }`}
                     >
 
                       <p
                         className={`truncate text-xs ${
                           isActive
-                            ? "font-medium text-sz-text-primary"
-                            : "text-sz-text-secondary"
+                            ? "font-semibold text-sz-text-primary"
+                            : "font-medium text-sz-text-secondary"
                         }`}
                       >
                         {chat.title}
@@ -909,7 +931,7 @@ export default function Chat() {
 
           <div className="min-h-0 flex-1 overflow-y-auto">
 
-            <div className="mx-auto flex min-h-full max-w-4xl flex-col gap-5 px-5 py-8 lg:px-8">
+            <div className="mx-auto flex min-h-full max-w-4xl flex-col gap-6 px-5 py-8 lg:px-8">
 
               {isLoadingMessages ? (
 
@@ -927,15 +949,11 @@ export default function Chat() {
 
                   <div className="max-w-md px-6 text-center">
 
-                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-sz-border bg-sz-surface text-sz-primary">
-                      <MessageSquare size={21} />
-                    </div>
-
-                    <h2 className="mt-5 text-lg font-semibold">
+                    <h2 className="font-serif text-3xl font-normal tracking-[-0.01em] text-sz-text-primary">
                       Study with subZero
                     </h2>
 
-                    <p className="mt-2 text-sm leading-6 text-sz-text-secondary">
+                    <p className="mt-2.5 text-sm leading-6 text-sz-text-secondary">
                       Ask questions about your{" "}
                       {subject.name} course
                       materials and get grounded
@@ -964,7 +982,7 @@ export default function Chat() {
                             1
                         ]?.id &&
                       message.chatId ===
-                        generatingChatIdRef.current;
+                        generatingChatId;
 
                     return (
                       <div
@@ -1000,7 +1018,7 @@ export default function Chat() {
                           message.sources.length >
                             0 && (
 
-                            <div className="ml-11 max-w-3xl">
+                            <div className="max-w-3xl">
 
                               <ChatSources
                                 sources={
@@ -1030,7 +1048,7 @@ export default function Chat() {
               />
 
               {error && (
-                <div className="max-w-3xl rounded-xl border border-red-500/20 bg-red-500/5 px-4 py-3 text-sm text-red-500">
+                <div className="max-w-3xl rounded-xl border border-sz-danger/30 bg-sz-danger/10 px-4 py-3 text-sm text-sz-danger">
                   {error}
                 </div>
               )}
@@ -1043,9 +1061,9 @@ export default function Chat() {
               Input
               ================================================= */}
 
-          <div className="border-t border-sz-border p-4">
+          <div className="border-t border-sz-border px-4 py-4">
 
-            <div className="mx-auto flex max-w-4xl items-center gap-2 rounded-xl border border-sz-border bg-sz-surface px-4 py-2.5 transition focus-within:border-sz-primary/60">
+            <div className="mx-auto flex max-w-4xl items-center gap-2 rounded-xl border border-sz-border bg-sz-surface px-4 py-2.5 transition-colors duration-150 focus-within:border-sz-border-strong">
 
               <textarea
                 rows={1}
@@ -1069,7 +1087,7 @@ export default function Chat() {
                 disabled={
                   isLoadingMessages
                 }
-                className="min-h-8 max-h-32 min-w-0 flex-1 resize-none bg-transparent py-1 text-sm leading-6 text-sz-text-primary outline-none placeholder:text-sz-text-muted disabled:opacity-60"
+                className="min-h-8 max-h-32 min-w-0 flex-1 resize-none bg-transparent py-1 text-[15px] leading-6 text-sz-text-primary outline-none placeholder:text-sz-text-muted disabled:opacity-60"
               />
 
               <button
@@ -1084,14 +1102,14 @@ export default function Chat() {
                   isLoadingMessages ||
                   !activeChatId
                 }
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sz-primary text-white transition hover:bg-sz-primary-hover disabled:cursor-not-allowed disabled:opacity-40"
+                className="sz-btn-press flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sz-primary text-[#1E1E1C] hover:bg-sz-primary-hover disabled:cursor-not-allowed disabled:opacity-40"
               >
-                →
+                <ArrowUp size={16} strokeWidth={1.75} />
               </button>
 
             </div>
 
-            <p className="mx-auto mt-2 max-w-4xl text-center text-[10px] text-sz-text-muted">
+            <p className="mx-auto mt-2 max-w-4xl text-center text-xs text-sz-text-muted">
               Answers are grounded in your uploaded
               course material.
             </p>

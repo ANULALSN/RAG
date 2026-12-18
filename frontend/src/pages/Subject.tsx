@@ -1,112 +1,122 @@
-import {
-  ArrowRight,
-  BookOpen,
-  Brain,
-  FileQuestion,
-  MessageSquare,
-  Target,
-  TrendingUp,
-} from "lucide-react";
-import { useParams } from "react-router-dom";
-import { subjects } from "../data/subjects";
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { ArrowRight } from "lucide-react";
+import { Link, useParams } from "react-router-dom";
+import { getMaterials } from "../api/materials";
+import { getQuestionBankQuestions } from "../api/questionBank";
+import { getQuestionPapers } from "../api/questionPapers";
+import { useSubject } from "../context/useSubject";
 
 interface StatCardProps {
   label: string;
   value: string;
   description: string;
-  icon: React.ReactNode;
-  accent?: "primary" | "blue" | "cyan" | "success" | "warning";
 }
 
-function StatCard({
-  label,
-  value,
-  description,
-  icon,
-  accent = "primary",
-}: StatCardProps) {
-  const accentStyles = {
-    primary:
-      "bg-sz-primary/10 text-sz-primary",
-    blue:
-      "bg-sz-blue/10 text-sz-blue",
-    cyan:
-      "bg-sz-cyan/10 text-sz-cyan",
-    success:
-      "bg-sz-success/10 text-sz-success",
-    warning:
-      "bg-sz-warning/10 text-sz-warning",
-  };
-
+function StatCard({ label, value, description }: StatCardProps) {
   return (
-    <div className="rounded-xl border border-sz-border bg-sz-surface p-5 transition-colors hover:border-sz-border-strong">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <p className="text-xs font-medium text-sz-text-muted">
-            {label}
-          </p>
-
-          <p className="mt-2 text-2xl font-semibold tracking-tight">
-            {value}
-          </p>
-
-          <p className="mt-1 text-xs text-sz-text-muted">
-            {description}
-          </p>
-        </div>
-
-        <div
-          className={`flex h-9 w-9 items-center justify-center rounded-lg ${accentStyles[accent]}`}
-        >
-          {icon}
-        </div>
-      </div>
+    <div className="rounded-[10px] border border-sz-border bg-sz-surface p-5 transition-colors duration-150 hover:border-sz-border-strong">
+      <p className="text-xs font-medium text-sz-text-muted">{label}</p>
+      <p className="font-display mt-2 text-[28px] font-bold leading-none tracking-[-0.02em] text-sz-text-primary">
+        {value}
+      </p>
+      <p className="mt-2 text-xs text-sz-text-secondary">{description}</p>
     </div>
   );
 }
 
-interface SectionHeaderProps {
+interface ActionRowCardProps {
+  to: string;
   title: string;
-  action?: string;
+  description: string;
 }
 
-function SectionHeader({
-  title,
-  action,
-}: SectionHeaderProps) {
+function ActionRowCard({ to, title, description }: ActionRowCardProps) {
   return (
-    <div className="mb-4 flex items-center justify-between">
-      <h2 className="text-base font-semibold">
+    <Link
+      to={to}
+      className="group flex w-full items-center justify-between gap-4 rounded-[10px] border border-sz-border bg-sz-surface px-5 py-4 text-left transition-colors duration-150 hover:border-sz-border-strong hover:bg-sz-surface-secondary"
+    >
+      <div className="min-w-0 flex-1">
+        <p className="text-[15px] font-semibold text-sz-text-primary">{title}</p>
+        <p className="mt-0.5 text-sm text-sz-text-secondary">{description}</p>
+      </div>
+      <ArrowRight
+        size={16}
+        strokeWidth={1.5}
+        className="shrink-0 text-sz-text-muted transition-transform duration-150 group-hover:translate-x-1 group-hover:text-sz-primary"
+      />
+    </Link>
+  );
+}
+
+function SectionHeader({ title }: { title: string }) {
+  return (
+    <div className="mb-3 flex items-center justify-between">
+      <h2 className="font-display text-[18px] font-semibold tracking-[-0.01em] text-sz-text-primary">
         {title}
       </h2>
-
-      {action && (
-        <button className="text-xs font-medium text-sz-primary hover:text-sz-primary-hover">
-          {action}
-        </button>
-      )}
     </div>
   );
 }
 
 export default function Subject() {
   const { subjectId } = useParams();
+  const { findSubject, isLoading: isSubjectsLoading } = useSubject();
 
-  const subject = subjects.find(
-    (item) => item.id === Number(subjectId),
-  );
+  const subject = findSubject(subjectId);
+
+  const [materialsCount, setMaterialsCount] = useState<number | null>(null);
+  const [papersCount, setPapersCount] = useState<number | null>(null);
+  const [questionsCount, setQuestionsCount] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!subject) return;
+    let cancelled = false;
+
+    const loadStats = async () => {
+      const [materialsRes, papersRes, questionsRes] = await Promise.allSettled([
+        getMaterials(subject.id),
+        getQuestionPapers(subject.id),
+        getQuestionBankQuestions(subject.id),
+      ]);
+
+      if (cancelled) return;
+
+      if (materialsRes.status === "fulfilled") {
+        setMaterialsCount(materialsRes.value.length);
+      }
+      if (papersRes.status === "fulfilled") {
+        setPapersCount(papersRes.value.length);
+      }
+      if (questionsRes.status === "fulfilled") {
+        setQuestionsCount(questionsRes.value.length);
+      }
+    };
+
+    void loadStats();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [subject]);
+
+  if (isSubjectsLoading) {
+    return (
+      <div className="flex min-h-full items-center justify-center p-6">
+        <p className="text-sm text-sz-text-muted">Loading subject...</p>
+      </div>
+    );
+  }
 
   if (!subject) {
     return (
       <div className="flex min-h-full items-center justify-center p-6">
         <div className="text-center">
-          <h1 className="text-xl font-semibold">
+          <h1 className="font-display text-xl font-bold text-sz-text-primary">
             Subject not found
           </h1>
-
           <p className="mt-2 text-sm text-sz-text-secondary">
-            The subject you're looking for doesn't exist.
+            The subject you&apos;re looking for doesn&apos;t exist.
           </p>
         </div>
       </div>
@@ -114,15 +124,18 @@ export default function Subject() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl p-6 lg:p-8">
+    <div className="sz-page-enter mx-auto max-w-7xl p-6 lg:p-8">
       {/* Header */}
       <header>
-        <div className="flex items-center gap-2 text-sm text-sz-text-muted">
-          <BookOpen size={15} />
-          <span>Subject</span>
+        <div className="flex items-center gap-2 text-xs font-medium text-sz-text-muted">
+          <Link to="/" className="transition-colors hover:text-sz-primary">
+            Subjects
+          </Link>
+          <span>/</span>
+          <span className="text-sz-text-secondary">{subject.short_name}</span>
         </div>
 
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight">
+        <h1 className="font-display mt-2 text-[30px] font-bold leading-tight tracking-[-0.02em] text-sz-text-primary sm:text-[32px]">
           {subject.name}
         </h1>
 
@@ -135,199 +148,98 @@ export default function Subject() {
       <section className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           label="Materials"
-          value="12"
-          description="Total Documents"
-          icon={<BookOpen size={18} />}
-          accent="primary"
+          value={materialsCount !== null ? String(materialsCount) : "—"}
+          description="Indexed Documents"
+        />
+
+        <StatCard
+          label="Question Papers"
+          value={papersCount !== null ? String(papersCount) : "—"}
+          description="Uploaded Papers"
         />
 
         <StatCard
           label="Questions"
-          value="48"
+          value={questionsCount !== null ? String(questionsCount) : "—"}
           description="In Question Bank"
-          icon={<FileQuestion size={18} />}
-          accent="blue"
         />
 
         <StatCard
-          label="Quiz Score"
-          value="78%"
-          description="Average Score"
-          icon={<TrendingUp size={18} />}
-          accent="success"
+          label="Quiz Mode"
+          value="MCQ"
+          description="Practice From Slides"
         />
+      </section>
 
-        <StatCard
-          label="Weak Topics"
-          value="3"
-          description="Need Focus"
-          icon={<Target size={18} />}
-          accent="warning"
+      {/* Knowledge Base */}
+      <section className="mt-10">
+        <SectionHeader title="Knowledge Base" />
+        <ActionRowCard
+          to={`/subjects/${subject.numeric_id}/knowledge`}
+          title="Add to Knowledge"
+          description="Upload study material to the subject's knowledge base"
         />
       </section>
 
       {/* Continue Studying */}
-      <section className="mt-10">
+      <section className="mt-8">
         <SectionHeader title="Continue Studying" />
-
-        <Link
-  to={`/subjects/${subject.id}/chat`}
-  className="group block w-full rounded-xl border border-sz-border bg-sz-surface p-5 text-left transition hover:border-sz-primary/50"
->
-          <div className="flex items-center gap-4">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sz-primary/10 text-sz-primary">
-              <MessageSquare size={19} />
-            </div>
-
-            <div className="min-w-0 flex-1">
-              <p className="font-medium">
-                Explain MapReduce
-              </p>
-
-              <p className="mt-1 text-sm text-sz-text-secondary">
-                Continue your recent conversation
-              </p>
-            </div>
-
-            <ArrowRight
-              size={18}
-              className="shrink-0 text-sz-text-muted transition group-hover:translate-x-1 group-hover:text-sz-primary"
-            />
-          </div>
-        </Link>
+        <ActionRowCard
+          to={`/subjects/${subject.numeric_id}/chat`}
+          title="Open Subject Chat"
+          description="Ask questions grounded in your course materials"
+        />
       </section>
 
-      {/* FAQ */}
-      <section className="mt-10">
-        <SectionHeader
-          title="Frequently Asked Questions"
-          action="View all"
+      {/* Question Bank */}
+      <section className="mt-8">
+        <SectionHeader title="Question Bank" />
+        <ActionRowCard
+          to={`/subjects/${subject.numeric_id}/question-bank`}
+          title="Question Bank"
+          description="Browse and search all questions"
         />
-
-        <div className="grid gap-4 md:grid-cols-2">
-          <QuestionCard
-            question="What is Hadoop?"
-            frequency="Asked frequently"
-          />
-
-          <QuestionCard
-            question="What is HDFS?"
-            frequency="Asked frequently"
-          />
-
-          <QuestionCard
-            question="Explain MapReduce."
-            frequency="Asked frequently"
-          />
-
-          <QuestionCard
-            question="What are the characteristics of Big Data?"
-            frequency="Asked frequently"
-          />
-        </div>
       </section>
 
-      {/* Important Topics */}
-      <section className="mt-10 pb-10">
-        <SectionHeader
-          title="Important Topics"
-          action="View analysis"
+      {/* Question Papers */}
+      <section className="mt-8">
+        <SectionHeader title="Question Papers" />
+        <ActionRowCard
+          to={`/subjects/${subject.numeric_id}/question-papers`}
+          title="View question papers"
+          description="Browse previous examination papers for this subject"
         />
-
-        <div className="rounded-xl border border-sz-border bg-sz-surface p-5">
-          <TopicBar
-            topic="Volume"
-            frequency="Very Frequent"
-            percentage={92}
-          />
-
-          <TopicBar
-            topic="Velocity"
-            frequency="Frequent"
-            percentage={76}
-          />
-
-          <TopicBar
-            topic="Hadoop"
-            frequency="Frequent"
-            percentage={68}
-          />
-
-          <TopicBar
-            topic="MapReduce"
-            frequency="Moderate"
-            percentage={54}
-          />
-        </div>
       </section>
-    </div>
-  );
-}
 
-interface QuestionCardProps {
-  question: string;
-  frequency: string;
-}
-
-function QuestionCard({
-  question,
-  frequency,
-}: QuestionCardProps) {
-  return (
-    <button className="group rounded-xl border border-sz-border bg-sz-surface p-5 text-left transition hover:border-sz-primary/40">
-      <div className="flex items-start gap-3">
-        <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sz-primary/10 text-sz-primary">
-          <Brain size={15} />
-        </div>
-
-        <div className="min-w-0">
-          <p className="font-medium leading-6">
-            {question}
-          </p>
-
-          <p className="mt-1 text-xs text-sz-text-muted">
-            {frequency}
-          </p>
-        </div>
-
-        <ArrowRight
-          size={15}
-          className="ml-auto mt-1 shrink-0 text-sz-text-muted opacity-0 transition group-hover:translate-x-1 group-hover:opacity-100"
+      {/* Exam Intelligence */}
+      <section className="mt-8">
+        <SectionHeader title="Exam Intelligence" />
+        <ActionRowCard
+          to={`/subjects/${subject.numeric_id}/exam-intelligence`}
+          title="Explore exam intelligence"
+          description="Review evidence from previous examination papers"
         />
-      </div>
-    </button>
-  );
-}
+      </section>
 
-interface TopicBarProps {
-  topic: string;
-  frequency: string;
-  percentage: number;
-}
-
-function TopicBar({
-  topic,
-  frequency,
-  percentage,
-}: TopicBarProps) {
-  return (
-    <div className="py-3">
-      <div className="mb-2 flex items-center justify-between gap-4">
-        <span className="text-sm font-medium">
-          {topic}
-        </span>
-
-        <span className="text-xs text-sz-text-muted">
-          {frequency}
-        </span>
-      </div>
-
-      <div className="h-2 overflow-hidden rounded-full bg-sz-surface-secondary">
-        <div
-          className="h-full rounded-full bg-sz-primary transition-all"
-          style={{ width: `${percentage}%` }}
+      {/* Quiz Mode */}
+      <section className="mt-8">
+        <SectionHeader title="Quiz Mode" />
+        <ActionRowCard
+          to={`/subjects/${subject.numeric_id}/quiz`}
+          title="Practice with a quiz"
+          description="Generate MCQs grounded in your course materials"
         />
-      </div>
+      </section>
+
+      {/* Repeated Questions */}
+      <section className="mt-8 pb-10">
+        <SectionHeader title="Repeated Questions" />
+        <ActionRowCard
+          to={`/subjects/${subject.numeric_id}/repeated-questions`}
+          title="View repeated questions"
+          description="Compare similar questions across exam papers"
+        />
+      </section>
     </div>
   );
 }

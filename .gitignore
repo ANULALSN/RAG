@@ -1,26 +1,42 @@
+# Python
 .venv/
 __pycache__/
 *.py[cod]
 *.pyo
 *.pyd
-
-.env
-
-data/processed/
-data/raw/
-.vscode/
-.idea/
-
 .pytest_cache/
 .mypy_cache/
+.ruff_cache/
 
+# Node & Frontend build
+node_modules/
+frontend/dist/
+frontend/dist-ssr/
+
+# Environment files
+.env
+.env.*
+!.env.example
+!frontend/.env.example
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+data/*.db
+
+# Qdrant & local data storage
+data/raw/
+data/uploads/
 data/processed/*
 !data/processed/.gitkeep
 
+# Logs & temporary files
 *.log
+*.local
 
+# IDE & OS
+.vscode/
+.idea/
 .DS_Store
 Thumbs.db
-
-# SQLite database
-data/*.db

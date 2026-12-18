@@ -1,6 +1,3 @@
-import { Bot, User } from "lucide-react";
-
-
 interface ChatMessageProps {
   role: "user" | "assistant";
   content: string;
@@ -13,53 +10,39 @@ export default function ChatMessage({
   content,
   time,
   isThinking = false,
-}: ChatMessageProps)  {
+}: ChatMessageProps) {
   const isUser = role === "user";
 
-  return (
-    <div
-      className={`flex gap-3 ${
-        isUser ? "justify-end" : "justify-start"
-      }`}
-    >
-      {!isUser && !isThinking && (
-  <div className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-sz-primary/30 bg-sz-primary/10 text-sz-primary">
-    <Bot size={16} />
-  </div>
-)}
-
-      <div
-        className={`max-w-3xl ${
-          isUser ? "items-end" : "items-start"
-        }`}
-      >
-        <div
-          className={
-            isUser
-              ? "rounded-2xl rounded-br-md bg-sz-primary px-4 py-3 text-sm leading-6 text-white"
-              : "rounded-2xl rounded-bl-md bg-sz-surface px-4 py-4 text-sm leading-6 text-sz-text-primary"
-          }
-        >
-          <p className="whitespace-pre-line">
-            {content}
-          </p>
+  if (isUser) {
+    return (
+      <div className="flex justify-end">
+        <div className="max-w-2xl">
+          <div className="rounded-2xl rounded-br-sm border border-sz-border bg-sz-surface-secondary px-4 py-2.5 text-[15px] leading-6 text-sz-text-primary">
+            <p className="whitespace-pre-line">{content}</p>
+          </div>
+          <div className="mt-1.5 flex justify-end text-xs text-sz-text-muted">
+            <span>{time}</span>
+          </div>
         </div>
+      </div>
+    );
+  }
 
+  return (
+    <div className="flex justify-start">
+      <div className="max-w-3xl">
         <div
-          className={`mt-1.5 flex items-center gap-2 text-[10px] text-sz-text-muted ${
-            isUser ? "justify-end" : "justify-start"
+          className={`text-[16px] leading-[1.68] text-sz-text-primary ${
+            isThinking ? "text-sz-text-secondary" : ""
           }`}
         >
-          {isUser && <User size={11} />}
+          <p className="whitespace-pre-line">{content}</p>
+        </div>
+
+        <div className="mt-2 flex items-center gap-2 text-xs text-sz-text-muted">
           <span>{time}</span>
         </div>
       </div>
-
-      {isUser && (
-        <div className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sz-surface-secondary text-sz-text-secondary">
-          <User size={15} />
-        </div>
-      )}
     </div>
   );
 }

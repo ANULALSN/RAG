@@ -2,6 +2,7 @@ import re
 import json
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
 from app.db.chat_repository import create_message
@@ -19,6 +20,7 @@ from app.db.chat_repository import (
     get_chat_messages,
     get_chats_by_subject,
 )
+from app.api.subjects import require_active_subject
 from app.db.database import get_db
 
 
@@ -47,6 +49,7 @@ def create_chat_endpoint(
     request: ChatCreateRequest,
     db: Session = Depends(get_db),
 ):
+    require_active_subject(db, subject_id)
 
     chat = create_chat(
         db=db,
@@ -69,6 +72,7 @@ def list_chats_endpoint(
     subject_id: str,
     db: Session = Depends(get_db),
 ):
+    require_active_subject(db, subject_id)
 
     return get_chats_by_subject(
         db=db,
@@ -100,6 +104,8 @@ def get_chat_endpoint(
             detail="Chat not found.",
         )
 
+    require_active_subject(db, chat.subject_id)
+
     return chat
 
 
@@ -115,6 +121,14 @@ def delete_chat_endpoint(
     chat_id: str,
     db: Session = Depends(get_db),
 ):
+    chat = get_chat(db=db, chat_id=chat_id)
+    if chat is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Chat not found.",
+        )
+
+    require_active_subject(db, chat.subject_id)
 
     deleted = delete_chat(
         db=db,
@@ -154,6 +168,8 @@ def get_messages_endpoint(
             detail="Chat not found.",
         )
 
+    require_active_subject(db, chat.subject_id)
+
     messages = get_chat_messages(
         db=db,
         chat_id=chat_id,
@@ -194,6 +210,73 @@ def get_messages_endpoint(
 
     return response
 
+def _prepare_chat_turn(
+    db: Session,
+    chat_id: str,
+    raw_content: str,
+):
+    chat = get_chat(db=db, chat_id=chat_id)
+    if chat is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Chat not found.",
+        )
+
+    require_active_subject(db, chat.subject_id)
+
+    question = raw_content.strip()
+    if not question:
+        raise HTTPException(
+            status_code=422,
+            detail="Message cannot be empty.",
+        )
+
+    if chat.title == "New Chat":
+        existing_messages = get_chat_messages(db=db, chat_id=chat.id)
+        has_user_message = any(m.role == "user" for m in existing_messages)
+        if not has_user_message:
+            title = re.sub(r"\s+", " ", question).strip()
+            if len(title) > 42:
+                title = title[:41].rstrip() + "…"
+            if title:
+                title = title[0].upper() + title[1:]
+            chat.title = title
+
+    create_message(
+        db=db,
+        chat_id=chat.id,
+        role="user",
+        content=question,
+    )
+
+    return chat, question
+
+
+def _serialize_messages(messages) -> list[ChatMessageResponse]:
+    response = []
+    for message in messages:
+        try:
+            sources = json.loads(message.sources) if message.sources else []
+        except json.JSONDecodeError:
+            sources = []
+
+        response.append(
+            ChatMessageResponse(
+                id=message.id,
+                chat_id=message.chat_id,
+                role=message.role,
+                content=message.content,
+                created_at=message.created_at,
+                abstained=message.abstained,
+                best_score=message.best_score,
+                relevance_threshold=message.relevance_threshold,
+                retrieved_count=message.retrieved_count,
+                sources=sources,
+            )
+        )
+    return response
+
+
 @router.post(
     "/chats/{chat_id}/messages",
     response_model=list[ChatMessageResponse],
@@ -203,90 +286,9 @@ def send_chat_message(
     request: ChatMessageCreateRequest,
     db: Session = Depends(get_db),
 ):
-
-    # --------------------------------------------------
-    # 1. Find chat
-    # --------------------------------------------------
-
-    chat = get_chat(
-    db=db,
-    chat_id=chat_id,
-       )
-
-    if chat is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Chat not found.",
-        )
-
-    question = request.content.strip()
-
-    if not question:
-        raise HTTPException(
-            status_code=422,
-            detail="Message cannot be empty.",
-        )
-
-
-    # --------------------------------------------------
-    # 2. Set title from first user message
-    # --------------------------------------------------
-
-        # --------------------------------------------------
-    # 2. Set title from first user message
-    # --------------------------------------------------
-
-    if chat.title == "New Chat":
-
-        existing_messages = get_chat_messages(
-            db=db,
-            chat_id=chat.id,
-        )
-
-        has_user_message = any(
-            message.role == "user"
-            for message in existing_messages
-        )
-
-        if not has_user_message:
-
-            title = re.sub(
-                r"\s+",
-                " ",
-                question,
-            ).strip()
-
-            if len(title) > 42:
-                title = (
-                    title[:41].rstrip()
-                    + "…"
-                )
-
-            if title:
-                title = (
-                    title[0].upper()
-                    + title[1:]
-                )
-
-            chat.title = title
-
-    # --------------------------------------------------
-    # 3. Persist user message
-    # --------------------------------------------------
-
-    create_message(
-        db=db,
-        chat_id=chat.id,
-        role="user",
-        content=question,
-    )
-
-    # --------------------------------------------------
-    # 3. Run existing RAG pipeline
-    # --------------------------------------------------
+    chat, question = _prepare_chat_turn(db, chat_id, request.content)
 
     try:
-
         if _rag_pipeline is None:
             raise HTTPException(
                 status_code=500,
@@ -294,31 +296,16 @@ def send_chat_message(
             )
 
         result = _rag_pipeline.ask(
-    question,
-    subject_id=chat.subject_id,
-)
-
+            question,
+            subject_id=chat.subject_id,
+        )
     except Exception as exc:
-
         raise HTTPException(
             status_code=500,
             detail=f"RAG pipeline error: {str(exc)}",
         )
 
-    # --------------------------------------------------
-    # 4. Serialize sources
-    # --------------------------------------------------
-
-    sources_json = json.dumps(
-        result.get(
-            "sources",
-            [],
-        )
-    )
-
-    # --------------------------------------------------
-    # 5. Persist assistant response
-    # --------------------------------------------------
+    sources_json = json.dumps(result.get("sources", []))
 
     create_message(
         db=db,
@@ -332,46 +319,59 @@ def send_chat_message(
         sources=sources_json,
     )
 
-    # --------------------------------------------------
-    # 6. Return complete conversation
-    # --------------------------------------------------
+    messages = get_chat_messages(db=db, chat_id=chat.id)
+    return _serialize_messages(messages)
 
-    messages = get_chat_messages(
-        db=db,
-        chat_id=chat.id,
-    )
 
-    response = []
-
-    for message in messages:
-
-        try:
-            sources = (
-                json.loads(message.sources)
-                if message.sources
-                else []
-            )
-
-        except json.JSONDecodeError:
-            sources = []
-
-        response.append(
-            ChatMessageResponse(
-                id=message.id,
-                chat_id=message.chat_id,
-                role=message.role,
-                content=message.content,
-                created_at=message.created_at,
-                abstained=message.abstained,
-                best_score=message.best_score,
-                relevance_threshold=(
-                    message.relevance_threshold
-                ),
-                retrieved_count=(
-                    message.retrieved_count
-                ),
-                sources=sources,
-            )
+@router.post("/chats/{chat_id}/messages/stream")
+def send_chat_message_stream(
+    chat_id: str,
+    request: ChatMessageCreateRequest,
+    db: Session = Depends(get_db),
+):
+    if _rag_pipeline is None:
+        raise HTTPException(
+            status_code=500,
+            detail="RAG pipeline is not initialized.",
         )
 
-    return response
+    chat, question = _prepare_chat_turn(db, chat_id, request.content)
+    subject_id = chat.subject_id
+    persisted_chat_id = chat.id
+
+    def event_stream():
+        try:
+            for event in _rag_pipeline.ask_stream(question, subject_id=subject_id):
+                if event["type"] == "done":
+                    result = event["result"]
+                    sources_json = json.dumps(result.get("sources", []))
+                    create_message(
+                        db=db,
+                        chat_id=persisted_chat_id,
+                        role="assistant",
+                        content=result["answer"],
+                        abstained=result["abstained"],
+                        best_score=result["best_score"],
+                        relevance_threshold=0.70,
+                        retrieved_count=None,
+                        sources=sources_json,
+                    )
+                    messages = get_chat_messages(db=db, chat_id=persisted_chat_id)
+                    serialized = [
+                        m.model_dump(mode="json")
+                        for m in _serialize_messages(messages)
+                    ]
+                    yield f"data: {json.dumps({'type': 'done', 'messages': serialized})}\n\n"
+                else:
+                    yield f"data: {json.dumps(event)}\n\n"
+        except Exception as exc:
+            yield f"data: {json.dumps({'type': 'error', 'detail': str(exc)})}\n\n"
+
+    return StreamingResponse(
+        event_stream(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",
+        },
+    )

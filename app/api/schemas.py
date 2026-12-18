@@ -71,10 +71,45 @@ class ChatMessageCreateRequest(BaseModel):
         min_length=1,
         max_length=10000,
     )
+class SubjectCreateRequest(BaseModel):
+    name: str = Field(
+        ...,
+        min_length=1,
+        max_length=120,
+    )
+    short_name: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=16,
+    )
+
+
+class SubjectUpdateRequest(BaseModel):
+    name: str = Field(
+        ...,
+        min_length=1,
+        max_length=120,
+    )
+    short_name: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=16,
+    )
+
+
 class SubjectResponse(BaseModel):
     id: str
+    numeric_id: int
     name: str
     short_name: str
+    is_archived: bool = False
+    archived_at: datetime | None = None
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
+
+    model_config = ConfigDict(
+        from_attributes=True
+    )
 
 
 class RecentChatResponse(BaseModel):
@@ -95,3 +130,39 @@ class SubjectDashboardResponse(BaseModel):
     stats: SubjectDashboardStats
     recent_chat: RecentChatResponse | None = None
     frequently_asked: list = []
+
+class QuizCreateRequest(BaseModel):
+    num_questions: int = Field(default=5, ge=1, le=20)
+
+class QuizQuestionResponse(BaseModel):
+    id: str
+    question_text: str
+    options: dict[str, str]
+
+class QuizSessionResponse(BaseModel):
+    id: str
+    subject_id: str
+    num_questions: int
+    status: str
+    questions: list[QuizQuestionResponse]
+
+class QuizSubmitAnswer(BaseModel):
+    question_id: str
+    selected_option: str
+
+class QuizSubmitRequest(BaseModel):
+    answers: list[QuizSubmitAnswer]
+
+class QuizSubmitResult(BaseModel):
+    question_id: str
+    submitted_option: str | None
+    correct_option: str
+    is_correct: bool
+    explanation: str
+
+class QuizSubmitResponse(BaseModel):
+    quiz_id: str
+    score: int
+    total: int
+    percentage: float
+    results: list[QuizSubmitResult]

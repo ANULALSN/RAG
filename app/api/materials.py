@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from uuid import uuid4
@@ -5,6 +6,7 @@ from uuid import uuid4
 from fastapi import (APIRouter,Depends,File,HTTPException,UploadFile,)
 from sqlalchemy.orm import Session
 
+from app.api.subjects import require_active_subject
 from app.db.database import get_db
 from app.db.material_repository import (create_material,delete_material,get_material,get_material_by_filename,list_materials,update_material_status,
 )
@@ -16,29 +18,25 @@ router = APIRouter(
     tags=["Materials"]
 )
 
+_rag_pipeline = None
+
+
+def set_rag_pipeline(rag):
+    global _rag_pipeline
+    _rag_pipeline = rag
+
 
 # --------------------------------------------------
 # Temporary upload directory
 # --------------------------------------------------
 
-UPLOAD_DIR = Path("data/uploads")
+BASE_DIR = Path(__file__).resolve().parents[2]
+UPLOAD_DIR = Path(os.getenv("UPLOAD_DIR") or (BASE_DIR / "data" / "uploads"))
 
 UPLOAD_DIR.mkdir(
     parents=True,
     exist_ok=True,
 )
-
-
-# --------------------------------------------------
-# Subject validation
-# --------------------------------------------------
-
-VALID_SUBJECTS = {
-    "big-data",
-    "dbms",
-    "computer-networks",
-    "operating-systems",
-}
 
 
 # --------------------------------------------------
@@ -59,12 +57,7 @@ def upload_material(
     # 1. Validate subject
     # ----------------------------------------------
 
-    if subject_id not in VALID_SUBJECTS:
-
-        raise HTTPException(
-            status_code=404,
-            detail="Subject not found.",
-        )
+    require_active_subject(db, subject_id)
 
     # ----------------------------------------------
     # 2. Validate file type
@@ -191,6 +184,9 @@ def upload_material(
         if temp_path.exists():
             temp_path.unlink()
 
+    if _rag_pipeline is not None:
+        _rag_pipeline.invalidate_cache(subject_id)
+
     return material
 
 
@@ -206,12 +202,7 @@ def get_subject_materials(
     db: Session = Depends(get_db),
 ):
 
-    if subject_id not in VALID_SUBJECTS:
-
-        raise HTTPException(
-            status_code=404,
-            detail="Subject not found.",
-        )
+    require_active_subject(db, subject_id)
 
     return list_materials(
         db,
@@ -243,6 +234,8 @@ def get_material_by_id(
             detail="Material not found.",
         )
 
+    require_active_subject(db, material.subject_id)
+
     return material
 
 
@@ -270,6 +263,10 @@ def remove_material(
             detail="Material not found.",
         )
 
+    require_active_subject(db, material.subject_id)
+
+    subject_id = material.subject_id
+
     delete_material_vectors(
     material_id
     )
@@ -278,6 +275,9 @@ def remove_material(
         db,
         material,
     )
+
+    if _rag_pipeline is not None:
+        _rag_pipeline.invalidate_cache(subject_id)
 
     return {
         "deleted": True,

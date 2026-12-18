@@ -1,4 +1,13 @@
+import os
 from pathlib import Path
+
+from app.analysis.question_repetition import (
+    find_subject_repeated_questions,
+)
+from app.retrieval.question_embeddings import (
+    MissingQuestionEmbeddingsError,
+    persist_question_embeddings,
+)
 
 from fastapi import (
     APIRouter,
@@ -10,6 +19,7 @@ from fastapi import (
 )
 from sqlalchemy.orm import Session
 
+from app.api.subjects import require_active_subject
 from app.db.database import get_db
 from app.db.question_paper_repository import (
     create_question_paper,
@@ -42,24 +52,13 @@ router = APIRouter(
 # Temporary upload directory
 # --------------------------------------------------
 
-UPLOAD_DIR = Path("data/uploads/question_papers")
+BASE_DIR = Path(__file__).resolve().parents[2]
+UPLOAD_DIR = Path(os.getenv("UPLOAD_DIR") or (BASE_DIR / "data" / "uploads")) / "question_papers"
 
 UPLOAD_DIR.mkdir(
     parents=True,
     exist_ok=True,
 )
-
-
-# --------------------------------------------------
-# Subject validation
-# --------------------------------------------------
-
-VALID_SUBJECTS = {
-    "big-data",
-    "dbms",
-    "computer-networks",
-    "operating-systems",
-}
 
 
 # --------------------------------------------------
@@ -80,12 +79,7 @@ def upload_question_paper(
     # 1. Validate subject
     # ----------------------------------------------
 
-    if subject_id not in VALID_SUBJECTS:
-
-        raise HTTPException(
-            status_code=404,
-            detail="Subject not found.",
-        )
+    require_active_subject(db, subject_id)
 
     # ----------------------------------------------
     # 2. Validate file type
@@ -171,10 +165,15 @@ def upload_question_paper(
         # 8. Store questions
         # ------------------------------------------
 
-        create_questions(
+        question_records = create_questions(
             db,
             question_paper_id=paper.id,
             questions=questions,
+        )
+
+        persist_question_embeddings(
+            question_records,
+            subject_id,
         )
         
         
@@ -238,12 +237,7 @@ def get_subject_question_papers(
     db: Session = Depends(get_db),
 ):
 
-    if subject_id not in VALID_SUBJECTS:
-
-        raise HTTPException(
-            status_code=404,
-            detail="Subject not found.",
-        )
+    require_active_subject(db, subject_id)
 
     return list_question_papers(
         db,
@@ -283,11 +277,7 @@ def get_subject_questions(
     ),
     db: Session = Depends(get_db),
 ):
-    if subject_id not in VALID_SUBJECTS:
-        raise HTTPException(
-            status_code=404,
-            detail="Subject not found.",
-        )
+    require_active_subject(db, subject_id)
 
     return list_questions_by_subject(
         db,
@@ -328,6 +318,8 @@ def get_question_paper_by_id(
             detail="Question paper not found.",
         )
 
+    require_active_subject(db, paper.subject_id)
+
     return paper
 
 # --------------------------------------------------
@@ -354,6 +346,8 @@ def get_question_paper_questions(
             detail="Question paper not found.",
         )
 
+    require_active_subject(db, paper.subject_id)
+
     return list_questions(
         db,
         question_paper_id,
@@ -377,10 +371,30 @@ def get_question_paper_overview_endpoint(
             detail="Question paper not found.",
         )
 
+    require_active_subject(db, paper.subject_id)
+
     return get_question_paper_overview(
         db,
         question_paper_id,
     )
+
+@router.get("/subjects/{subject_id}/repeated-questions")
+def get_subject_repeated_questions(
+    subject_id: str,
+    db: Session = Depends(get_db),
+):
+    require_active_subject(db, subject_id)
+
+    try:
+        return find_subject_repeated_questions(
+            db,
+            subject_id,
+        )
+    except MissingQuestionEmbeddingsError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=str(exc),
+        ) from exc
 
 # --------------------------------------------------
 # DELETE /question-papers/{question_paper_id}
@@ -405,6 +419,8 @@ def remove_question_paper(
             status_code=404,
             detail="Question paper not found.",
         )
+
+    require_active_subject(db, paper.subject_id)
 
     delete_question_paper(
         db,

@@ -1,50 +1,28 @@
-import { Menu, MessageSquare, Moon, Sun } from "lucide-react";
+import { Menu } from "lucide-react";
+import { NavLink } from "react-router-dom";
+import BrandWordmark from "../ui/BrandWordmark";
 
 interface MobileHeaderProps {
-  theme: "light" | "dark";
-  onToggleTheme: () => void;
   onOpenMenu: () => void;
 }
 
-export default function MobileHeader({
-  theme,
-  onToggleTheme,
-  onOpenMenu,
-}: MobileHeaderProps) {
+export default function MobileHeader({ onOpenMenu }: MobileHeaderProps) {
   return (
-    <header className="flex h-16 items-center justify-between border-b border-sz-border bg-sz-surface px-4 lg:hidden">
+    <header className="flex h-16 shrink-0 items-center justify-between border-b border-sz-border bg-sz-sidebar px-4 lg:hidden">
       <button
+        type="button"
         onClick={onOpenMenu}
         aria-label="Open menu"
-        className="rounded-lg p-2 text-sz-text-secondary hover:bg-sz-surface-secondary"
+        className="sz-btn-press rounded-lg p-2 text-sz-text-secondary hover:bg-sz-surface-secondary hover:text-sz-text-primary"
       >
-        <Menu size={20} />
+        <Menu size={20} strokeWidth={1.5} />
       </button>
 
-      <div className="flex items-center gap-2">
-        <div className="flex h-7 w-7 items-center justify-center rounded-md bg-sz-primary/10">
-          <MessageSquare
-            size={14}
-            className="text-sz-primary"
-          />
-        </div>
+      <NavLink to="/" aria-label="subZero Home" className="inline-flex items-center">
+        <BrandWordmark size="sm" />
+      </NavLink>
 
-        <span className="font-semibold">
-          sub<span className="text-sz-primary">Zero</span>
-        </span>
-      </div>
-
-      <button
-        onClick={onToggleTheme}
-        aria-label="Toggle theme"
-        className="rounded-lg p-2 text-sz-text-secondary hover:bg-sz-surface-secondary"
-      >
-        {theme === "dark" ? (
-          <Sun size={18} />
-        ) : (
-          <Moon size={18} />
-        )}
-      </button>
+      <div className="w-9" aria-hidden="true" />
     </header>
   );
 }

@@ -1,225 +1,115 @@
 @import "tailwindcss";
 
-@import "@fontsource/inter/400.css";
-@import "@fontsource/inter/500.css";
-@import "@fontsource/inter/600.css";
-@import "@fontsource/inter/700.css";
+@import "@fontsource/bricolage-grotesque/600.css";
+@import "@fontsource/bricolage-grotesque/700.css";
+@import "@fontsource/bricolage-grotesque/800.css";
+
+@import "@fontsource/instrument-serif/400.css";
+
+@import "@fontsource/instrument-sans/400.css";
+@import "@fontsource/instrument-sans/500.css";
+@import "@fontsource/instrument-sans/600.css";
+@import "@fontsource/instrument-sans/700.css";
 
 /* =========================================================
-   subZero Design Tokens
-   Minimal / Black / Cool / Subtle
+   subZero Design Tokens — Warm Editorial Dark
    ========================================================= */
 
 :root {
-  /* -------------------------------------------------------
-     Backgrounds
-     ------------------------------------------------------- */
+  color-scheme: dark;
 
-  --sz-background: #ffffff;
-  --sz-surface: #fafafa;
-  --sz-surface-secondary: #f4f4f4;
+  /* Backgrounds */
+  --sz-background: #262624;
+  --sz-sidebar: #20201E;
+  --sz-surface: #2E2E2B;
+  --sz-surface-secondary: #353530;
 
-  /* -------------------------------------------------------
-     Borders
-     ------------------------------------------------------- */
+  /* Borders */
+  --sz-border: #41413B;
+  --sz-border-strong: #54544C;
 
-  --sz-border: #e5e5e5;
-  --sz-border-strong: #d4d4d4;
+  /* Text */
+  --sz-text-primary: #EAE8E1;
+  --sz-text-secondary: #A5A39B;
+  --sz-text-muted: #828078;
 
-  /* -------------------------------------------------------
-     Text
-     ------------------------------------------------------- */
+  /* Primary Accent (Terracotta) */
+  --sz-primary: #C78B70;
+  --sz-primary-hover: #D49C83;
+  --sz-primary-soft: rgba(199, 139, 112, 0.14);
 
-  --sz-text-primary: #171717;
-  --sz-text-secondary: #525252;
-  --sz-text-muted: #737373;
+  /* Semantic Status Colors */
+  --sz-success: #5CB874;
+  --sz-warning: #E0A44B;
+  --sz-danger: #DF6B66;
 
-  /* -------------------------------------------------------
-     Brand
-     ------------------------------------------------------- */
+  /* Typography */
+  --sz-font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --sz-font-serif: "Instrument Serif", Georgia, Cambria, "Times New Roman", serif;
+  --sz-font-sans: "Instrument Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
 
-  --sz-primary: #4f7ff7;
-  --sz-primary-hover: #3f6fe5;
-
-  /* -------------------------------------------------------
-     Secondary Accents
-     ------------------------------------------------------- */
-
-  --sz-blue: #4f7ff7;
-  --sz-violet: #8b5cf6;
-  --sz-cyan: #0891b2;
-
-  /* -------------------------------------------------------
-     Glass
-     ------------------------------------------------------- */
-
-  --sz-glass: rgba(255, 255, 255, 0.72);
-  --sz-glass-border: rgba(0, 0, 0, 0.07);
-
-  /* -------------------------------------------------------
-     Semantic
-     ------------------------------------------------------- */
-
-  --sz-success: #16a34a;
-  --sz-warning: #d97706;
-  --sz-danger: #dc2626;
-
-  /* -------------------------------------------------------
-     Effects
-     ------------------------------------------------------- */
-
-  --sz-shadow:
-    0 4px 20px rgba(0, 0, 0, 0.05);
-
-  /* -------------------------------------------------------
-     Shape
-     ------------------------------------------------------- */
-
+  /* Shape */
   --sz-radius-sm: 8px;
-  --sz-radius-md: 12px;
-  --sz-radius-lg: 16px;
-  --sz-radius-xl: 20px;
+  --sz-radius-md: 10px;
+  --sz-radius-lg: 12px;
 }
-
-
-/* =========================================================
-   Dark Theme
-   ========================================================= */
-
-[data-theme="dark"] {
-  /* -------------------------------------------------------
-     Backgrounds
-     ------------------------------------------------------- */
-
-  --sz-background: #000000;
-  --sz-surface: #0d0f12;
-  --sz-surface-secondary: #14171c;
-
-  /* -------------------------------------------------------
-     Borders
-     ------------------------------------------------------- */
-
-  --sz-border: rgba(255, 255, 255, 0.075);
-  --sz-border-strong: rgba(255, 255, 255, 0.13);
-
-  /* -------------------------------------------------------
-     Text
-     ------------------------------------------------------- */
-
-  --sz-text-primary: #f5f7fa;
-  --sz-text-secondary: #a7adb8;
-  --sz-text-muted: #707783;
-
-  /* -------------------------------------------------------
-     Brand
-     ------------------------------------------------------- */
-
-  --sz-primary: #8ab4f8;
-  --sz-primary-hover: #a8c7fa;
-
-  /* -------------------------------------------------------
-     Secondary Accents
-     ------------------------------------------------------- */
-
-  --sz-blue: #8ab4f8;
-  --sz-violet: #a78bfa;
-  --sz-cyan: #67e8f9;
-
-  /* -------------------------------------------------------
-     Glass
-     ------------------------------------------------------- */
-
-  --sz-glass: rgba(18, 20, 24, 0.72);
-  --sz-glass-border: rgba(255, 255, 255, 0.07);
-
-  /* -------------------------------------------------------
-     Semantic
-     ------------------------------------------------------- */
-
-  --sz-success: #22c55e;
-  --sz-warning: #f59e0b;
-  --sz-danger: #ef4444;
-
-  /* -------------------------------------------------------
-     Effects
-     ------------------------------------------------------- */
-
-  --sz-shadow:
-    0 4px 24px rgba(0, 0, 0, 0.35);
-}
-
-
-/* =========================================================
-   Tailwind Theme Mapping
-   ========================================================= */
 
 @theme inline {
   /* Backgrounds */
-
   --color-sz-background: var(--sz-background);
+  --color-sz-sidebar: var(--sz-sidebar);
   --color-sz-surface: var(--sz-surface);
   --color-sz-surface-secondary: var(--sz-surface-secondary);
 
   /* Borders */
-
   --color-sz-border: var(--sz-border);
   --color-sz-border-strong: var(--sz-border-strong);
 
   /* Text */
-
   --color-sz-text-primary: var(--sz-text-primary);
   --color-sz-text-secondary: var(--sz-text-secondary);
   --color-sz-text-muted: var(--sz-text-muted);
 
-  /* Brand */
-
+  /* Brand Accent */
   --color-sz-primary: var(--sz-primary);
   --color-sz-primary-hover: var(--sz-primary-hover);
-
-  /* Secondary accents */
-
-  --color-sz-blue: var(--sz-blue);
-  --color-sz-violet: var(--sz-violet);
-  --color-sz-cyan: var(--sz-cyan);
-
-  /* Glass */
-
-  --color-sz-glass: var(--sz-glass);
-  --color-sz-glass-border: var(--sz-glass-border);
+  --color-sz-primary-soft: var(--sz-primary-soft);
 
   /* Semantic */
-
   --color-sz-success: var(--sz-success);
   --color-sz-warning: var(--sz-warning);
   --color-sz-danger: var(--sz-danger);
+
+  /* Fonts */
+  --font-display: var(--sz-font-display);
+  --font-serif: var(--sz-font-serif);
+  --font-sans: var(--sz-font-sans);
 }
 
-
 /* =========================================================
-   Global
+   Global Base
    ========================================================= */
 
 html {
-  font-family: "Inter", sans-serif;
+  font-family: var(--sz-font-sans);
   background: var(--sz-background);
   color: var(--sz-text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
-
   background: var(--sz-background);
   color: var(--sz-text-primary);
-
-  transition:
-    background-color 200ms ease,
-    color 200ms ease;
 }
 
 * {
   box-sizing: border-box;
+  scrollbar-width: thin;
+  scrollbar-color: var(--sz-border) transparent;
 }
 
 button,
@@ -229,88 +119,188 @@ select {
   font: inherit;
 }
 
-
 /* =========================================================
-   subZero Activity Border
+   Neutral Dark Scrollbars
    ========================================================= */
 
-@keyframes subzero-border {
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--sz-border);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--sz-border-strong);
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* =========================================================
+   Subtle CSS-Only Motion System
+   ========================================================= */
+
+@keyframes sz-fade-in {
   from {
-    transform: rotate(0deg);
+    opacity: 0;
   }
-
   to {
-    transform: rotate(360deg);
+    opacity: 1;
   }
 }
 
-.sz-activity {
-  position: relative;
-  padding: 1px;
-  border-radius: 1rem;
-  overflow: hidden;
-  isolation: isolate;
+@keyframes sz-modal-in {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
-
-/* ---------------------------------------------------------
-   Moving Rainbow
-   --------------------------------------------------------- */
-
-.sz-activity::before {
-  content: "";
-
-  position: absolute;
-
-  width: 250%;
-  height: 250%;
-
-  left: -75%;
-  top: -75%;
-
-  background: conic-gradient(
-    from 0deg,
-    transparent 0deg,
-    transparent 275deg,
-
-    #8b5cf6 295deg,
-    #6366f1 310deg,
-    #06b6d4 325deg,
-    #22c55e 340deg,
-    #eab308 350deg,
-    #f97316 357deg,
-    #ec4899 360deg,
-
-    transparent 360deg
-  );
-
-  animation:
-    subzero-border 3s linear infinite;
-
-  z-index: -2;
+@keyframes sz-dropdown-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
-
-/* ---------------------------------------------------------
-   Keep Actual Chat Bubble Opaque
-   --------------------------------------------------------- */
-
-.sz-activity::after {
-  content: "";
-
-  position: absolute;
-
-  inset: 1px;
-
-  border-radius: calc(1rem - 1px);
-
-  background: var(--sz-surface);
-
-  z-index: -1;
+@keyframes sz-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
+@keyframes sz-drawer-in {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
 
-.sz-activity-inner {
-  position: relative;
-  z-index: 1;
+.sz-page-enter {
+  animation: sz-page-in 180ms ease-out both;
+}
+
+.sz-modal-backdrop {
+  animation: sz-fade-in 180ms ease-out both;
+}
+
+.sz-modal-panel {
+  animation: sz-modal-in 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.sz-dropdown-panel {
+  animation: sz-dropdown-in 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.sz-drawer-panel {
+  animation: sz-drawer-in 250ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.sz-btn-press {
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    transform 100ms ease,
+    opacity 150ms ease;
+}
+
+.sz-btn-press:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* Subject card hover geometry */
+.sz-subject-card {
+  transition:
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms ease,
+    background-color 180ms ease;
+}
+
+.sz-subject-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--sz-border-strong);
+}
+
+.sz-subject-card-arrow {
+  transition:
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 180ms ease;
+}
+
+.sz-subject-card:hover .sz-subject-card-arrow {
+  transform: translate(2px, -2px);
+  color: var(--sz-primary);
+}
+
+.sz-subject-card-pattern {
+  transition: transform 250ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sz-subject-card:hover .sz-subject-card-pattern {
+  transform: translate(4px, -3px);
+}
+
+/* =========================================================
+   Subtle Activity Indicator (Warm Neutral/Terracotta)
+   ========================================================= */
+
+@keyframes sz-thinking-pulse {
+  0%, 100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.sz-activity-active {
+  border-left: 2px solid var(--sz-primary);
+  padding-left: 12px;
+  animation: sz-thinking-pulse 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sz-page-enter,
+  .sz-modal-backdrop,
+  .sz-modal-panel,
+  .sz-dropdown-panel,
+  .sz-drawer-panel,
+  .sz-activity-active {
+    animation: none !important;
+  }
+
+  .sz-btn-press,
+  .sz-subject-card,
+  .sz-subject-card-arrow,
+  .sz-subject-card-pattern {
+    transition: none !important;
+    transform: none !important;
+  }
 }

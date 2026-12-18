@@ -1,31 +1,27 @@
-import json
-import urllib.request
+import os
 
+import httpx
 
-OLLAMA_URL = "http://localhost:11434/api/embed"
+OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/")
+OLLAMA_URL = f"{OLLAMA_BASE_URL}/api/embed"
 EMBED_MODEL = "nomic-embed-text:latest"
+DEFAULT_KEEP_ALIVE = "30m"
+
+_http_client = httpx.Client(timeout=60)
 
 
 def embed_text(text: str) -> list[float]:
     """Generate a single embedding using the local Ollama model."""
+    payload = {
+        "model": EMBED_MODEL,
+        "input": text,
+        "keep_alive": DEFAULT_KEEP_ALIVE,
+    }
 
-    payload = json.dumps(
-        {
-            "model": EMBED_MODEL,
-            "input": text,
-        }
-    ).encode("utf-8")
-
-    request = urllib.request.Request(
-        OLLAMA_URL,
-        data=payload,
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
-
-    with urllib.request.urlopen(request) as response:
-        result = json.loads(
-            response.read().decode("utf-8")
-        )
-
-    return result["embeddings"][0]
+    try:
+        response = _http_client.post(OLLAMA_URL, json=payload)
+        response.raise_for_status()
+        result = response.json()
+        return result["embeddings"][0]
+    except httpx.HTTPError as error:
+        raise RuntimeError(f"Ollama embedding failed: {error}") from error

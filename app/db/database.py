@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 from sqlalchemy import create_engine
@@ -19,9 +20,7 @@ DATA_DIR.mkdir(
 
 DATABASE_PATH = DATA_DIR / "rag.db"
 
-DATABASE_URL = (
-    f"sqlite:///{DATABASE_PATH}"
-)
+DATABASE_URL = os.getenv("DATABASE_URL") or f"sqlite:///{DATABASE_PATH}"
 
 
 # --------------------------------------------------
@@ -69,7 +68,14 @@ def get_db():
         db.close()
 def init_db():
     from app.db import models
+    from app.db.subject_repository import seed_default_subjects
 
     Base.metadata.create_all(
         bind=engine
     )
+
+    db = SessionLocal()
+    try:
+        seed_default_subjects(db)
+    finally:
+        db.close()

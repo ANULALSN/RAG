@@ -16,12 +16,8 @@ export default function ActivityStroke({
   }
 
   return (
-    <div
-      className={`sz-activity w-fit max-w-3xl ${className}`}
-    >
-      <div className="sz-activity-inner">
-        {children}
-      </div>
+    <div className={`sz-activity-active max-w-3xl ${className}`}>
+      {children}
     </div>
   );
 }

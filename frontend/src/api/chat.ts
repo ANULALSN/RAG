@@ -1,4 +1,4 @@
-const API_BASE_URL = "http://127.0.0.1:8000";
+import { API_BASE_URL } from "./config";
 
 /* =========================================================
    Sources
@@ -11,22 +11,6 @@ export interface Source {
   subject: string | null;
   module: string | null;
   title: string | null;
-}
-
-/* =========================================================
-   Existing RAG /ask types
-   ========================================================= */
-
-export interface QuestionRequest {
-  question: string;
-}
-
-export interface QuestionResponse {
-  question: string;
-  answer: string;
-  abstained: boolean;
-  best_score: number;
-  sources: Source[];
 }
 
 /* =========================================================
@@ -233,87 +217,78 @@ export async function getChatMessages(
   return response.json();
 }
 
-/* =========================================================
-   Send Chat Message
-   ========================================================= */
+export interface StreamChatCallbacks {
+  onMeta?: (meta: { abstained: boolean; best_score: number; sources: Source[] }) => void;
+  onToken?: (token: string) => void;
+}
 
-export async function sendChatMessage(
+export async function streamChatMessage(
   chatId: string,
   content: string,
+  callbacks: StreamChatCallbacks = {},
 ): Promise<ChatMessageResponse[]> {
   const response = await fetch(
-    `${API_BASE_URL}/chats/${encodeURIComponent(
-      chatId,
-    )}/messages`,
+    `${API_BASE_URL}/chats/${encodeURIComponent(chatId)}/messages/stream`,
     {
       method: "POST",
-
-      headers: {
-        "Content-Type": "application/json",
-      },
-
-      body: JSON.stringify({
-        content,
-      }),
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ content }),
     },
   );
 
-  if (!response.ok) {
+  if (!response.ok || !response.body) {
     let message = "Failed to send message.";
-
     try {
       const error = await response.json();
-
       if (error?.detail) {
         message = error.detail;
       }
     } catch {
       // Keep default message.
     }
-
     throw new Error(message);
   }
 
-  return response.json();
-}
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let finalMessages: ChatMessageResponse[] | null = null;
 
-/* =========================================================
-   Existing /ask
-   ========================================================= */
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
 
-export async function askQuestion(
-  question: string,
-): Promise<QuestionResponse> {
-  const response = await fetch(
-    `${API_BASE_URL}/ask`,
-    {
-      method: "POST",
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split("\n");
+    buffer = lines.pop() ?? "";
 
-      headers: {
-        "Content-Type": "application/json",
-      },
+    for (const rawLine of lines) {
+      const line = rawLine.trim();
+      if (!line.startsWith("data:")) continue;
+      const payloadText = line.slice(5).trim();
+      if (!payloadText) continue;
 
-      body: JSON.stringify({
-        question,
-      }),
-    },
-  );
+      const event = JSON.parse(payloadText) as
+        | { type: "meta"; abstained: boolean; best_score: number; sources: Source[] }
+        | { type: "token"; text: string }
+        | { type: "done"; messages: ChatMessageResponse[] }
+        | { type: "error"; detail: string };
 
-  if (!response.ok) {
-    let message = "Failed to get a response.";
-
-    try {
-      const error = await response.json();
-
-      if (error?.detail) {
-        message = error.detail;
+      if (event.type === "meta") {
+        callbacks.onMeta?.(event);
+      } else if (event.type === "token") {
+        callbacks.onToken?.(event.text);
+      } else if (event.type === "done") {
+        finalMessages = event.messages;
+      } else if (event.type === "error") {
+        throw new Error(event.detail || "RAG pipeline error.");
       }
-    } catch {
-      // Keep the default error message.
     }
-
-    throw new Error(message);
   }
 
-  return response.json();
+  if (!finalMessages) {
+    throw new Error("Stream ended before completion.");
+  }
+
+  return finalMessages;
 }

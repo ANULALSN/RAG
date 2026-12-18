@@ -108,3 +108,37 @@ def delete_question_paper(
 
     db.delete(question_paper)
     db.commit()
+    
+def list_indexed_question_papers(
+    db: Session,
+    subject_id: str,
+) -> list[QuestionPaper]:
+    statement = (
+        select(QuestionPaper)
+        .where(
+            QuestionPaper.subject_id == subject_id,
+            QuestionPaper.status == "indexed",
+        )
+        .order_by(QuestionPaper.exam_session.asc())
+    )
+
+    return list(db.scalars(statement).all())
+def list_indexed_question_papers(
+    db: Session,
+    subject_id: str,
+) -> list[QuestionPaper]:
+
+    statement = (
+        select(QuestionPaper)
+        .where(
+            QuestionPaper.subject_id == subject_id,
+            QuestionPaper.status == "indexed",
+        )
+        .order_by(
+            QuestionPaper.exam_session.asc()
+        )
+    )
+
+    return list(
+        db.scalars(statement).all()
+    )

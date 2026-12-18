@@ -14,81 +14,56 @@ export default function ChatSources({
     return null;
   }
 
+  const clampedPct = Math.round(
+    Math.min(Math.max(relevance * 100, 0), 100),
+  );
+
   return (
-    <div className="mt-5 border-t border-sz-border pt-4">
+    <div className="mt-4 border-t border-sz-border/80 pt-3.5">
       {/* Header */}
-      <div className="mb-3 flex items-center justify-between">
-        <span className="text-[11px] font-semibold uppercase tracking-wide text-sz-text-muted">
-          Sources
+      <div className="mb-2.5 flex items-center justify-between gap-4">
+        <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-sz-text-muted">
+          Sources · {sources.length}
         </span>
 
-        <span className="text-[10px] text-sz-text-muted">
-          {sources.length}{" "}
-          {sources.length === 1 ? "source" : "sources"}
+        <span className="text-xs text-sz-text-muted">
+          Retrieval relevance: <span className="text-sz-text-secondary">{clampedPct}%</span>
         </span>
       </div>
 
-      {/* Source cards */}
+      {/* Compact Source Cards */}
       <div className="grid gap-2 sm:grid-cols-2">
         {sources.map((source) => (
-          <button
+          <div
             key={source.id}
-            type="button"
-            className="group rounded-lg border border-sz-border bg-sz-surface-secondary/50 p-3 text-left transition hover:border-sz-primary/40"
+            className="rounded-lg border border-sz-border bg-sz-surface px-3 py-2.5 transition-colors duration-150 hover:border-sz-border-strong"
           >
-            <div className="flex gap-3">
-              {/* Icon */}
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-sz-primary/10 text-sz-primary">
-                <FileText size={14} />
-              </div>
+            <div className="flex items-start gap-2.5">
+              <FileText
+                size={14}
+                strokeWidth={1.5}
+                className="mt-0.5 shrink-0 text-sz-text-muted"
+              />
 
-              {/* Source information */}
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <p className="truncate text-xs font-medium text-sz-text-primary">
                   {source.document}
                 </p>
 
                 {source.title && (
-                  <p className="mt-1 truncate text-[10px] text-sz-text-secondary">
+                  <p className="mt-0.5 truncate text-[11px] text-sz-text-secondary">
                     {source.title}
                   </p>
                 )}
 
-                <p className="mt-1 text-[10px] text-sz-text-muted">
-                  {source.module
-                    ? `${source.module} · `
-                    : ""}
+                <p className="mt-0.5 text-[11px] text-sz-text-muted">
+                  {source.module ? `${source.module} · ` : ""}
                   Slide {source.slide}
                 </p>
               </div>
             </div>
-          </button>
+          </div>
         ))}
-      </div>
-
-      {/* Retrieval relevance */}
-      <div className="mt-4">
-        <div className="mb-1.5 flex items-center justify-between">
-          <span className="text-[10px] text-sz-text-muted">
-            Retrieval relevance
-          </span>
-
-          <span className="text-[10px] font-medium text-sz-text-secondary">
-            {Math.round(relevance * 100)}%
-          </span>
-        </div>
-
-        <div className="h-1.5 overflow-hidden rounded-full bg-sz-surface-secondary">
-          <div
-            className="h-full rounded-full bg-sz-primary transition-all duration-500"
-            style={{
-              width: `${Math.min(
-                Math.max(relevance * 100, 0),
-                100,
-              )}%`,
-            }}
-          />
-        </div>
       </div>
     </div>
   );
