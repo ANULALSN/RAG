@@ -368,6 +368,17 @@ cmd_start() {
     exit 1
   fi
 
+  local resolved_py=""
+  if ! resolved_py="$("$py_bin" -c 'import sys; print(sys.executable)' 2>/dev/null)" || [[ -z "$resolved_py" ]]; then
+    err "Failed to resolve Python executable from: $py_bin"
+    exit 1
+  fi
+  if [[ ! -x "$resolved_py" ]]; then
+    err "Resolved Python executable does not exist or is not executable: $resolved_py"
+    exit 1
+  fi
+  py_bin="$resolved_py"
+
   if ! command -v curl >/dev/null 2>&1; then
     err "curl is required but not installed."
     exit 1
@@ -454,8 +465,15 @@ stop_managed_service() {
 cmd_stop() {
   acquire_lock
   local status=0
+  local py_bin=""
+  py_bin="$(find_python 2>/dev/null || true)"
+
   # Stop FastAPI before Ollama
   stop_managed_service "FastAPI" "$FASTAPI_PID_FILE" "uvicorn.*app\.api\.main:app" || status=1
+  if [[ -n "$py_bin" ]] && check_fastapi_health "$py_bin"; then
+    err "FastAPI backend is still running at ${FASTAPI_LOCAL_URL}/api/health."
+    status=1
+  fi
   stop_managed_service "Ollama" "$OLLAMA_PID_FILE" "ollama.*serve" || status=1
   return "$status"
 }
