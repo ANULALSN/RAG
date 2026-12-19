@@ -5,7 +5,10 @@ from qdrant_client.models import FieldCondition, Filter, MatchValue
 from app.generation.context_builder import build_context
 from app.generation.llm import generate_answer, stream_answer
 from app.retrieval.embeddings import embed_text
-from app.retrieval.qdrant_store import get_qdrant_client
+from app.retrieval.qdrant_store import (
+    ensure_knowledge_collection,
+    get_qdrant_client,
+)
 
 COLLECTION_NAME = "msc_knowledge"
 
@@ -21,6 +24,7 @@ class RAGPipeline:
 
     def __init__(self):
         self.client = get_qdrant_client()
+        ensure_knowledge_collection(self.client)
         self._cache: dict[tuple[str | None, str], dict] = {}
 
     def invalidate_cache(self, subject_id: str | None = None) -> None:

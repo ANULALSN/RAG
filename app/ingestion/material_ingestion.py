@@ -7,7 +7,10 @@ from qdrant_client.models import (FieldCondition, Filter, MatchValue, PointStruc
 from app.ingestion.pptx_loader import extract_pptx
 from app.ingestion.chunker import chunk_slide
 from app.retrieval.embeddings import embed_text
-from app.retrieval.qdrant_store import get_qdrant_client
+from app.retrieval.qdrant_store import (
+    ensure_knowledge_collection,
+    get_qdrant_client,
+)
 
 
 COLLECTION_NAME = "msc_knowledge"
@@ -80,6 +83,7 @@ def ingest_pptx(
     # --------------------------------------------------
 
     client = get_qdrant_client()
+    ensure_knowledge_collection(client)
 
     # --------------------------------------------------
     # 5. Embed chunks
@@ -121,6 +125,7 @@ def delete_material_vectors(material_id: str) -> None:
     """
 
     client = get_qdrant_client()
+    ensure_knowledge_collection(client)
 
     client.delete(
         collection_name=COLLECTION_NAME,

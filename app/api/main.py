@@ -8,6 +8,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.db.database import init_db
+from app.retrieval.qdrant_store import ensure_knowledge_collection
 
 from app.api.chats import (
     router as chats_router,
@@ -36,6 +37,7 @@ from app.api.quizzes import router as quizzes_router
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
+    ensure_knowledge_collection()
     yield
     rag.close()
 
