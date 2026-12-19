@@ -283,7 +283,7 @@ start_ollama() {
   log "Starting Ollama on ${OLLAMA_HOST_ADDR}:${OLLAMA_PORT} (OLLAMA_MODELS=${OLLAMA_MODELS})..."
   OLLAMA_HOST="${OLLAMA_HOST_ADDR}:${OLLAMA_PORT}" \
   OLLAMA_MODELS="${OLLAMA_MODELS}" \
-    nohup "$OLLAMA_BIN" serve </dev/null >>"$OLLAMA_LOG" 2>&1 &
+    nohup "$OLLAMA_BIN" serve </dev/null >>"$OLLAMA_LOG" 2>&1 9>&- &
   local pid=$!
   write_pid_metadata "$OLLAMA_PID_FILE" "$pid"
 
@@ -336,7 +336,7 @@ start_fastapi() {
     nohup "$py_bin" -m uvicorn app.api.main:app \
       --host "$FASTAPI_HOST" \
       --port "$FASTAPI_PORT" \
-      --workers 1 </dev/null >>"$FASTAPI_LOG" 2>&1 &
+      --workers 1 </dev/null >>"$FASTAPI_LOG" 2>&1 9>&- &
   local pid=$!
   write_pid_metadata "$FASTAPI_PID_FILE" "$pid"
 
