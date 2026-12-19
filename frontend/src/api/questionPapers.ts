@@ -63,3 +63,29 @@ export async function getQuestionPaperQuestions(questionPaperId: string): Promis
   }
   return response.json();
 }
+
+export async function uploadQuestionPaper(subjectSlug: string, file: File): Promise<QuestionPaper> {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const response = await fetch(`${API_BASE_URL}/subjects/${encodeURIComponent(subjectSlug)}/question-papers`, {
+    method: "POST",
+    body: formData,
+  });
+
+  if (!response.ok) {
+    throw new Error(await getErrorMessage(response, "Failed to upload question paper."));
+  }
+
+  return response.json();
+}
+
+export async function deleteQuestionPaper(questionPaperId: string): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/question-papers/${encodeURIComponent(questionPaperId)}`, {
+    method: "DELETE",
+  });
+
+  if (!response.ok) {
+    throw new Error(await getErrorMessage(response, "Failed to delete question paper."));
+  }
+}
